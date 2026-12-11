@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Kelola Akun - SmartClass Twin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar-container"></aside>
+
+  <main class="main-content">
+    <div class="hero-header">
+      <div>
+        <h1>Kelola Akun &amp; Hak Akses (RBAC)</h1>
+        <p>Daftarkan akun Administrator atau Dosen beserta kata sandinya untuk akses masuk sistem</p>
+      </div>
+      <button onclick="togglePass()" class="btn btn-soft" id="btn-pass">Sembunyikan Sandi</button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card-box">
+        <div class="card-head"><h2>Tambah Akun Baru</h2></div>
+        <form id="user-form">
+          <div class="form-group">
+            <label>Nama Lengkap</label>
+            <input type="text" id="u-name" class="form-input" placeholder="Contoh: Rizarul Akram" required>
+          </div>
+          <div class="form-group">
+            <label>Username Login</label>
+            <input type="text" id="u-user" class="form-input" placeholder="Contoh: rizarul" required>
+          </div>
+          <div class="form-group">
+            <label>Kata Sandi</label>
+            <input type="text" id="u-pass" class="form-input" placeholder="Contoh: rizarul123" required>
+          </div>
+          <div class="form-group">
+            <label>Peran (Role)</label>
+            <select id="u-role" class="form-input">
+              <option value="Dosen">Dosen</option>
+              <option value="Administrator">Administrator</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-pink" style="width:100%;">Daftarkan Akun</button>
+        </form>
+      </div>
+
+      <div class="card-box">
+        <div class="card-head"><h2>Daftar Akun Terdaftar</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Username</th>
+                <th>Kata Sandi</th>
+                <th>Peran</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    requireAuth(["Administrator"]);
+    renderSidebar("akun");
+
+    let showPass = true;
+    function togglePass() {
+      showPass = !showPass;
+      document.getElementById("btn-pass").textContent = showPass ? "Sembunyikan Sandi" : "Tampilkan Sandi";
+      renderUsers();
+    }
+
+    function renderUsers() {
+      const users = getUsers();
+      document.getElementById("users-tbody").innerHTML = users.map((u) => `
+        <tr>
+          <td><strong>${u.name}</strong></td>
+          <td><code>${u.username}</code></td>
+          <td><code>${showPass ? u.password : "••••••"}</code></td>
+          <td><span class="badge ${u.role === "Administrator" ? "badge-terisi" : "badge-kosong"}">${u.role}</span></td>
+          <td>
+            ${u.username !== "admin"
+              ? `<button onclick="delUser(${u.id})" class="btn btn-danger" style="padding:5px 10px; font-size:0.8rem;">Hapus</button>`
+              : `<span style="font-size:0.78rem; color:#64748b;">Utama</span>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("user-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("u-name").value.trim();
+      const username = document.getElementById("u-user").value.trim();
+      const password = document.getElementById("u-pass").value.trim();
+      const role = document.getElementById("u-role").value;
+
+      const users = getUsers();
+      if (users.some((u) => u.username === username)) {
+        alert("Username sudah digunakan.");
+        return;
+      }
+
+      users.push({ id: Date.now(), name, username, password, role });
+      saveUsers(users);
+      e.target.reset();
+      renderUsers();
+    });
+
+    function delUser(id) {
+      saveUsers(getUsers().filter((u) => u.id !== id));
+      renderUsers();
+    }
+
+    renderUsers();
+  </script>
+</body>
+</html>

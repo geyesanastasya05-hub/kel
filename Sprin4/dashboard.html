@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard Utama - SmartClass Twin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar-container"></aside>
+
+  <main class="main-content">
+    <div class="hero-header">
+      <div>
+        <h1>Dashboard Utama</h1>
+        <p>Pantauan kondisi ruang kelas, jadwal perkuliahan aktif, dan visualisasi ruangan</p>
+      </div>
+      <div class="clock-chip">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span id="clock-text">--:--:-- WIB</span>
+      </div>
+    </div>
+
+    <!-- 4 KARTU METRIK DENGAN IKON -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Total Ruang</div>
+          <div class="kpi-value" id="stat-total">0</div>
+        </div>
+        <div class="kpi-icon navy">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Ruang Kosong</div>
+          <div class="kpi-value" id="stat-empty">0</div>
+        </div>
+        <div class="kpi-icon green">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Ruang Terisi</div>
+          <div class="kpi-value" id="stat-occupied">0</div>
+        </div>
+        <div class="kpi-icon pink">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Jadwal Berlangsung</div>
+          <div class="kpi-value" id="stat-sched">0</div>
+        </div>
+        <div class="kpi-icon amber">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-strip">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      <span>Semua ruang dalam kondisi normal.</span>
+    </div>
+
+    <!-- JADWAL SEDANG BERLANGSUNG -->
+    <div class="card-box">
+      <div class="card-head">
+        <h2>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Jadwal Sedang Berlangsung
+        </h2>
+        <a href="ruang-jadwal.html" class="btn btn-soft">Kelola Jadwal</a>
+      </div>
+      <div id="ongoing-box" style="color:#64748b; font-size:0.92rem;">
+        Tidak ada kuliah yang berlangsung saat ini (berdasarkan jam sistem).
+      </div>
+    </div>
+
+    <!-- VISUALISASI RUANG KELAS -->
+    <div class="card-box">
+      <div class="card-head">
+        <h2>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Visualisasi Ruang Kelas
+        </h2>
+        <a href="ruang-jadwal.html" class="btn btn-pink">+ Input Ruang Manual</a>
+      </div>
+      <div class="rooms-grid" id="visual-rooms"></div>
+    </div>
+
+    <!-- RINGKASAN KONDISI RUANG -->
+    <div class="card-box">
+      <div class="card-head">
+        <h2>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          Ringkasan Kondisi Ruang
+        </h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ruang</th>
+              <th>Status</th>
+              <th>Okupansi</th>
+              <th>Fasilitas Virtual</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    requireAuth();
+    renderSidebar("dashboard");
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-text").textContent =
+        now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB";
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function renderDashboard() {
+      const rooms = getRooms();
+      const schedules = getSchedules();
+      const now = new Date();
+      const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      const today = days[now.getDay()];
+      const currentTime = now.toTimeString().slice(0, 5);
+
+      const activeScheds = schedules.filter(
+        (s) => s.day === today && currentTime >= s.start && currentTime <= s.end
+      );
+
+      document.getElementById("stat-total").textContent = rooms.length;
+      document.getElementById("stat-empty").textContent = rooms.filter((r) => r.status === "Kosong").length;
+      document.getElementById("stat-occupied").textContent = rooms.filter((r) => r.status === "Terisi").length;
+      document.getElementById("stat-sched").textContent = activeScheds.length;
+
+      const ongoingEl = document.getElementById("ongoing-box");
+      if (activeScheds.length === 0) {
+        ongoingEl.innerHTML = "Tidak ada kuliah yang berlangsung saat ini (berdasarkan jam sistem).";
+      } else {
+        ongoingEl.innerHTML = activeScheds.map((s) => `
+          <div style="padding:12px 16px; border-radius:12px; background:#fdf2f8; border-left:4px solid #ec4899; color:#0f172a; margin-bottom:8px;">
+            <strong>${s.course}</strong> — ${s.lecturer} • Ruang <strong>${s.roomId}</strong> (${s.day}, ${s.start}–${s.end}) • ${s.students} mahasiswa
+          </div>
+        `).join("");
+      }
+
+      const visualEl = document.getElementById("visual-rooms");
+      const tableEl = document.getElementById("summary-table");
+
+      if (rooms.length === 0) {
+        visualEl.innerHTML = `
+          <div style="grid-column:1/-1; text-align:center; padding:34px; background:#f8fafc; border-radius:16px; border:1px dashed #cbd5e1;">
+            <p style="color:#64748b; margin-bottom:12px;">Belum ada ruang kelas yang ditambahkan. Data awal sengaja kosong agar kamu bisa mengisi manual.</p>
+            <a href="ruang-jadwal.html" class="btn btn-pink">Tambah Ruang Pertama</a>
+          </div>
+        `;
+        tableEl.innerHTML = `<tr><td colspan="4" class="empty-box">Belum ada data ruang kelas.</td></tr>`;
+        return;
+      }
+
+      visualEl.innerHTML = rooms.map((r) => `
+        <div class="visual-room-card">
+          <div class="visual-stage">${renderClassroomSVG(r)}</div>
+          <div class="visual-meta">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <strong style="color:#0f172a; font-size:0.98rem;">${r.id} — ${r.name}</strong>
+              <span class="badge ${r.status === "Kosong" ? "badge-kosong" : "badge-terisi"}">${r.status}</span>
+            </div>
+            <div style="font-size:0.84rem; color:#64748b;">
+              Okupansi: <strong>${r.occupied}/${r.capacity}</strong> kursi • Suhu: <strong>${r.temp}°C</strong>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      tableEl.innerHTML = rooms.map((r) => `
+        <tr>
+          <td><strong>${r.id}</strong> — ${r.name}</td>
+          <td><span class="badge ${r.status === "Kosong" ? "badge-kosong" : "badge-terisi"}">${r.status}</span></td>
+          <td>${r.occupied} / ${r.capacity} kursi</td>
+          <td style="font-size:0.85rem; color:#475569;">
+            Lampu: <b>${r.lamp ? "ON" : "OFF"}</b> • AC: <b>${r.ac ? "ON" : "OFF"}</b> • Proyektor: <b>${r.projector ? "ON" : "OFF"}</b>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    renderDashboard();
+  </script>
+</body>
+</html>

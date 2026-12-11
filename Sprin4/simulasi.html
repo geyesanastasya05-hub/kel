@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Simulasi Okupansi - SmartClass Twin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar-container"></aside>
+
+  <main class="main-content">
+    <div class="hero-header">
+      <div>
+        <h1>Simulasi Okupansi &amp; Sensor Virtual</h1>
+        <p>Uji perubahan jumlah mahasiswa di dalam kelas dan respons otomatis fasilitas virtual</p>
+      </div>
+    </div>
+
+    <div class="rooms-grid" id="sim-cards"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    requireAuth(["Administrator"]);
+    renderSidebar("simulasi");
+
+    function updateOcc(roomId, val) {
+      const raw = getRawRooms();
+      const idx = raw.findIndex((r) => r.id === roomId);
+      if (idx === -1) return;
+      const cap = Number(raw[idx].capacity || 1);
+      raw[idx].occupied = Math.max(0, Math.min(cap, parseInt(val, 10) || 0));
+      delete raw[idx].manualLamp;
+      delete raw[idx].manualAc;
+      delete raw[idx].manualProjector;
+      saveRawRooms(raw);
+      renderSim();
+    }
+
+    function renderSim() {
+      const rooms = getRooms();
+      const el = document.getElementById("sim-cards");
+
+      if (rooms.length === 0) {
+        el.innerHTML = `<div class="card-box" style="grid-column:1/-1;"><div class="empty-box">Belum ada ruang kelas. Tambahkan dulu di menu <strong>Ruang &amp; Jadwal</strong>.</div></div>`;
+        return;
+      }
+
+      el.innerHTML = rooms.map((r) => `
+        <div class="card-box" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong>${r.id} — ${r.name}</strong>
+            <span class="badge ${r.status === "Kosong" ? "badge-kosong" : "badge-terisi"}">${r.status}</span>
+          </div>
+          <div class="visual-stage" style="border-radius:14px; margin-bottom:12px;">${renderClassroomSVG(r)}</div>
+          <label style="display:block; font-size:0.86rem; font-weight:600; margin-bottom:6px;">
+            Simulasi Peserta: <span style="color:#db2777;">${r.occupied}</span> / ${r.capacity}
+          </label>
+          <input type="range" min="0" max="${r.capacity}" value="${r.occupied}"
+            oninput="updateOcc('${r.id}', this.value)"
+            style="width:100%; accent-color:#ec4899; cursor:pointer;">
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button onclick="updateOcc('${r.id}', 0)" class="btn btn-soft" style="flex:1; font-size:0.8rem;">Kosongkan (0)</button>
+            <button onclick="updateOcc('${r.id}', ${Math.max(1, Math.round(r.capacity * 0.75))})" class="btn btn-navy" style="flex:1; font-size:0.8rem;">Isi 75%</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    renderSim();
+  </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - SmartClass Digital Twin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-body">
+
+  <div id="splash-screen">
+    <div class="app-icon-hero">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2">
+        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+        <circle cx="12" cy="9" r="2" fill="#ffffff"/>
+      </svg>
+    </div>
+    <div style="color:#fff; font-size:1.75rem; font-weight:800;">SmartClass Twin</div>
+    <div style="color:#f472b6; font-size:0.95rem; font-weight:600; margin-top:6px;">Virtual Smart Classroom System</div>
+  </div>
+
+  <div class="login-card">
+    <div style="text-align:center; margin-bottom:24px;">
+      <div style="width:62px; height:62px; margin:0 auto 14px; border-radius:18px; background:linear-gradient(135deg,#0f172a,#1e293b); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px rgba(15,23,42,0.2);">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.3">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+          <circle cx="12" cy="9" r="2" fill="#ec4899"/>
+        </svg>
+      </div>
+      <h2 style="color:#0f172a; font-size:1.5rem; font-weight:800;">Selamat Datang</h2>
+      <p style="color:#64748b; font-size:0.88rem; margin-top:4px;">Masuk menggunakan akun terdaftar di Kelola Akun</p>
+    </div>
+
+    <div id="err-box" style="display:none; background:#fee2e2; color:#b91c1c; padding:11px 14px; border-radius:12px; font-size:0.86rem; font-weight:600; margin-bottom:14px;"></div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="username" class="form-input" placeholder="Masukkan username" required>
+      </div>
+      <div class="form-group">
+        <label>Kata Sandi</label>
+        <input type="password" id="password" class="form-input" placeholder="Masukkan kata sandi" required>
+      </div>
+      <button type="submit" class="btn btn-pink" style="width:100%; padding:13px; font-size:0.98rem;">Masuk ke Aplikasi</button>
+    </form>
+
+    <div style="margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0; font-size:0.82rem; color:#64748b; line-height:1.6;">
+      <strong>Akun awal sistem:</strong><br>
+      • Administrator: <code>admin</code> / <code>123</code><br>
+      • Dosen: <code>dosen</code> / <code>123</code>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        const s = document.getElementById("splash-screen");
+        s.style.opacity = "0";
+        s.style.visibility = "hidden";
+      }, 1400);
+    });
+
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const uname = document.getElementById("username").value.trim();
+      const pass = document.getElementById("password").value.trim();
+      const found = getUsers().find((u) => u.username === uname && u.password === pass);
+
+      if (!found) {
+        const err = document.getElementById("err-box");
+        err.style.display = "block";
+        err.textContent = "Username atau kata sandi tidak terdaftar di Kelola Akun.";
+        return;
+      }
+
+      localStorage.setItem("sc_current_user", JSON.stringify({
+        ...found,
+        token: "jwt_" + btoa(found.username + ":" + Date.now())
+      }));
+      window.location.href = "dashboard.html";
+    });
+  </script>
+</body>
+</html>

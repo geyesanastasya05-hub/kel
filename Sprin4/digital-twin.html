@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Twin 2D - SmartClass Twin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="twin-page">
+  <aside class="sidebar" id="sidebar-container"></aside>
+
+  <main class="main-content twin-main">
+    <header class="twin-hero">
+      <div class="twin-hero-mark">✦</div>
+      <div class="twin-hero-copy">
+        <span class="twin-eyebrow">SMART CLASSROOM DIGITAL TWIN SYSTEM</span>
+        <h1>Digital Twin 2D <span>&amp; Fasilitas Virtual</span></h1>
+        <p>Visualisasikan ruang kelas dan simulasikan fasilitas secara interaktif.</p>
+      </div>
+      <div id="mode-pill" class="twin-mode"></div>
+    </header>
+
+    <section class="twin-layout">
+      <aside class="twin-room-panel">
+        <div class="twin-section-heading">
+          <div class="twin-heading-icon">▦</div>
+          <div>
+            <h2>Denah Tata Letak Ruang</h2>
+            <p>Pilih ruang untuk melihat visualisasi</p>
+          </div>
+        </div>
+        <div id="floor-grid" class="twin-room-grid"></div>
+      </aside>
+
+      <section class="twin-detail-panel">
+        <div class="twin-section-heading twin-detail-heading">
+          <div class="twin-heading-icon">▣</div>
+          <div>
+            <h2>Detail &amp; Kontrol Virtual</h2>
+            <p>Perubahan fasilitas tampil langsung pada ruang kelas</p>
+          </div>
+          <div id="room-summary" class="twin-room-summary"></div>
+        </div>
+        <div id="room-inspector" class="empty-box">Pilih ruang di sebelah kiri.</div>
+      </section>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const currentUser = requireAuth();
+
+    if (currentUser) {
+      renderSidebar("twin");
+
+      const isAdmin = currentUser.role === "Administrator";
+      let selectedId = null;
+
+      const ESCAPE_MAP = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      };
+
+      const safe = (value) =>
+        String(value ?? "").replace(/[&<>"']/g, (ch) => ESCAPE_MAP[ch]);
+
+      const escapeJsArg = (value) =>
+        String(value ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+      document.getElementById("mode-pill").innerHTML = isAdmin
+        ? '<span class="twin-role-dot admin-dot"></span> Administrator · Kontrol penuh'
+        : '<span class="twin-role-dot lecturer-dot"></span> Dosen · Read-only';
+
+      function renderRoomCard(room) {
+        const isSelected = room.id === selectedId;
+        const statusClass = room.status === "Kosong" ? "is-empty" : "is-filled";
+        const roomArg = escapeJsArg(room.id);
+
+        return `
+          <button type="button" class="twin-room-card ${isSelected ? "selected" : ""}" onclick="selectRoom('${roomArg}')">
+            <div class="twin-room-thumb">
+              <span class="thumb-ceiling"></span>
+              <span class="thumb-board"></span>
+              <span class="thumb-window"></span>
+              <span class="thumb-desk desk-one"></span>
+              <span class="thumb-desk desk-two"></span>
+              <span class="thumb-desk desk-three"></span>
+              <span class="thumb-check">${isSelected ? "✓" : ""}</span>
+            </div>
+            <div class="twin-room-card-info">
+              <div class="twin-room-card-top">
+                <strong>${safe(room.id)}</strong>
+                <span class="twin-status ${statusClass}">${safe(room.status)}</span>
+              </div>
+              <div class="twin-room-name">${safe(room.name)}</div>
+              <div class="twin-room-meta">${room.occupied}/${room.capacity} kursi <span>•</span> ${room.temp}°C</div>
+            </div>
+          </button>`;
+      }
+
+      function deviceCard(title, desc, isOn, symbol, cardClass, storageKey) {
+        const stateClass = isOn ? "device-on" : "device-off";
+        const badgeClass = isOn ? "state-on" : "state-off";
+        const badgeText = isOn ? "● AKTIF" : "○ MATI";
+
+        const control = isAdmin
+          ? `<button type="button" class="twin-switch ${isOn ? "switch-on" : ""}" role="switch" aria-checked="${isOn}" aria-label="Ubah ${safe(title)}" onclick="toggleDev('${storageKey}')"><span></span></button>`
+          : `<span class="readonly-state">${isOn ? "ON" : "OFF"}</span>`;
+
+        return `
+          <article class="twin-device-card ${cardClass} ${stateClass}">
+            <div class="device-icon">${symbol}</div>
+            <div class="device-copy">
+              <strong>${safe(title)}</strong>
+              <span>${safe(desc)}</span>
+              <em class="${badgeClass}">${badgeText}</em>
+            </div>
+            ${control}
+          </article>`;
+      }
+
+      function renderInspector(room) {
+        const summary = document.getElementById("room-summary");
+        const inspector = document.getElementById("room-inspector");
+
+        summary.innerHTML = `
+          <span class="summary-live"></span>
+          <strong>${safe(room.id)}</strong>
+          <span>${safe(room.status)}</span>
+          <span class="summary-people">♟ ${room.occupied}/${room.capacity}</span>`;
+
+        inspector.innerHTML = `
+          <div class="twin-visual-wrap">
+            <div class="twin-visual-topline">
+              <span><i></i> LIVE VIRTUAL SIMULATION</span>
+              <span>2D CLASSROOM VIEW</span>
+            </div>
+            <div class="visual-stage twin-visual-stage">${renderClassroomSVG(room)}</div>
+            <div class="twin-visual-caption">
+              <div>
+                <strong>${safe(room.id)} — ${safe(room.name)}</strong>
+                <span>${room.occupied} dari ${room.capacity} kursi terisi · ${safe(room.status)}</span>
+              </div>
+              <span class="twin-temperature">❄ ${room.temp}°C</span>
+            </div>
+          </div>
+
+          <div class="twin-control-heading">
+            <div>
+              <h3>Status Fasilitas</h3>
+              <p>Kontrol virtual untuk fasilitas ruang kelas</p>
+            </div>
+            <span class="twin-control-note">${isAdmin ? "MODE ADMINISTRATOR" : "MODE PEMANTAUAN"}</span>
+          </div>
+
+          <div class="twin-device-grid">
+            ${deviceCard("Lampu Ruangan", "Pencahayaan kelas", room.lamp, "☀", "lamp-device", "manualLamp")}
+            ${deviceCard("AC Ruangan", `Suhu simulasi ${room.temp}°C`, room.ac, "❄", "ac-device", "manualAc")}
+            ${deviceCard("Proyektor Kelas", "Tampilan ke layar", room.projector, "▣", "projector-device", "manualProjector")}
+          </div>
+
+          <p class="twin-simulation-note">ⓘ Simulasi fasilitas berjalan secara virtual dan tidak terhubung ke perangkat fisik.</p>`;
+      }
+
+      function renderTwin() {
+        const rooms = getRooms();
+        const grid = document.getElementById("floor-grid");
+        const inspector = document.getElementById("room-inspector");
+        const summary = document.getElementById("room-summary");
+
+        if (!rooms.length) {
+          grid.innerHTML = '<div class="twin-empty">Belum ada ruang kelas.<br><small>Tambahkan ruang melalui menu Ruang &amp; Jadwal.</small></div>';
+          inspector.innerHTML = '<div class="twin-empty twin-empty-large">Belum ada ruang yang dapat divisualisasikan.</div>';
+          summary.innerHTML = "";
+          return;
+        }
+
+        if (!rooms.some((r) => r.id === selectedId)) {
+          selectedId = rooms[0].id;
+        }
+
+        grid.innerHTML = rooms.map(renderRoomCard).join("");
+        const activeRoom = rooms.find((r) => r.id === selectedId);
+        renderInspector(activeRoom);
+      }
+
+      function selectRoom(id) {
+        selectedId = id;
+        renderTwin();
+      }
+
+      function toggleDev(key) {
+        if (!isAdmin) return;
+
+        const propMap = {
+          manualLamp: "lamp",
+          manualAc: "ac",
+          manualProjector: "projector"
+        };
+        const prop = propMap[key];
+        if (!prop) return;
+
+        const rawRooms = getRawRooms();
+        const idx = rawRooms.findIndex((r) => r.id === selectedId);
+        const currentRoom = getRooms().find((r) => r.id === selectedId);
+        if (idx === -1 || !currentRoom) return;
+
+        rawRooms[idx][key] = !currentRoom[prop];
+        saveRawRooms(rawRooms);
+        renderTwin();
+      }
+
+      renderTwin();
+    }
+  </script>
+</body>
+</html>

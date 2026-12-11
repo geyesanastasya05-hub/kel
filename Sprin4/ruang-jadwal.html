@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Ruang & Jadwal - SmartClass Twin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar-container"></aside>
+
+  <main class="main-content">
+    <div class="hero-header">
+      <div>
+        <h1>Ruang &amp; Jadwal Kuliah</h1>
+        <p>Kelola profil ruang manual, tambahkan jadwal beserta jumlah peserta, dan cek bentrok otomatis</p>
+      </div>
+    </div>
+
+    <div class="grid-2" id="admin-forms">
+      <!-- INPUT RUANG MANUAL -->
+      <div class="card-box">
+        <div class="card-head"><h2>Tambah Ruang Kelas</h2></div>
+        <form id="room-form">
+          <div class="form-group">
+            <label>Kode Ruang</label>
+            <input type="text" id="r-id" class="form-input" placeholder="Contoh: R101" required>
+          </div>
+          <div class="form-group">
+            <label>Nama Ruang</label>
+            <input type="text" id="r-name" class="form-input" placeholder="Contoh: Ruang Teori 101" required>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" class="form-group">
+            <div>
+              <label>Lantai</label>
+              <input type="number" id="r-floor" class="form-input" min="1" placeholder="Contoh: 1" required>
+            </div>
+            <div>
+              <label>Kapasitas Kursi</label>
+              <input type="number" id="r-cap" class="form-input" min="1" placeholder="Contoh: 40" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-pink" style="width:100%;">Simpan Ruang</button>
+        </form>
+      </div>
+
+      <!-- INPUT JADWAL KULIAH + JUMLAH MAHASISWA -->
+      <div class="card-box">
+        <div class="card-head"><h2>Tambah Jadwal Kuliah</h2></div>
+        <div id="sched-alert" style="display:none; background:#fee2e2; color:#b91c1c; padding:11px 14px; border-radius:12px; font-size:0.86rem; font-weight:600; margin-bottom:12px;"></div>
+        <form id="schedule-form">
+          <div class="form-group">
+            <label>Mata Kuliah</label>
+            <input type="text" id="s-course" class="form-input" placeholder="Contoh: Rekayasa Perangkat Lunak" required>
+          </div>
+          <div class="form-group">
+            <label>Dosen Pengampu</label>
+            <input type="text" id="s-lecturer" class="form-input" placeholder="Contoh: Budi Santoso" required>
+          </div>
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px;" class="form-group">
+            <div>
+              <label>Pilih Ruang</label>
+              <select id="s-room" class="form-input" required></select>
+            </div>
+            <div>
+              <label>Jumlah Peserta</label>
+              <input type="number" id="s-students" class="form-input" min="1" placeholder="Contoh: 30" required>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
+            <div>
+              <label>Hari</label>
+              <select id="s-day" class="form-input">
+                <option>Senin</option><option>Selasa</option><option>Rabu</option>
+                <option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option>
+              </select>
+            </div>
+            <div>
+              <label>Mulai</label>
+              <input type="time" id="s-start" class="form-input" required>
+            </div>
+            <div>
+              <label>Selesai</label>
+              <input type="time" id="s-end" class="form-input" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-navy" style="width:100%;">Simpan Jadwal</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- TABEL JADWAL TERDAFTAR -->
+    <div class="card-box">
+      <div class="card-head"><h2>Daftar Jadwal Perkuliahan Terdaftar</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hari &amp; Jam</th>
+              <th>Ruang</th>
+              <th>Mata Kuliah</th>
+              <th>Dosen</th>
+              <th>Peserta</th>
+              <th class="col-act">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="sched-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TABEL PROFIL RUANG -->
+    <div class="card-box">
+      <div class="card-head"><h2>Profil &amp; Ketersediaan Kapasitas Ruang</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Nama Ruang</th>
+              <th>Lantai</th>
+              <th>Kapasitas</th>
+              <th>Status Saat Ini</th>
+              <th class="col-act">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="rooms-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const user = requireAuth();
+    renderSidebar("jadwal");
+
+    const isAdmin = user.role === "Administrator";
+    if (!isAdmin) {
+      document.getElementById("admin-forms").style.display = "none";
+      document.querySelectorAll(".col-act").forEach((el) => (el.style.display = "none"));
+    }
+
+    function renderPage() {
+      const rawRooms = getRawRooms();
+      const rooms = getRooms();
+      const schedules = getSchedules();
+
+      const sel = document.getElementById("s-room");
+      sel.innerHTML = rawRooms.length === 0
+        ? `<option value="">-- Tambah ruang dulu --</option>`
+        : rawRooms.map((r) => `<option value="${r.id}">${r.id} - ${r.name} (Lt. ${r.floor || 1} • Kap. ${r.capacity})</option>`).join("");
+
+      const sBody = document.getElementById("sched-tbody");
+      sBody.innerHTML = schedules.length === 0
+        ? `<tr><td colspan="6" class="empty-box">Belum ada jadwal perkuliahan terdaftar.</td></tr>`
+        : schedules.map((s) => `
+            <tr>
+              <td><strong>${s.day}</strong> • ${s.start} – ${s.end}</td>
+              <td><span class="badge badge-terisi">${s.roomId}</span></td>
+              <td>${s.course}</td>
+              <td>${s.lecturer}</td>
+              <td><strong>${s.students || 0}</strong> mhs</td>
+              ${isAdmin ? `<td><button onclick="deleteSchedule(${s.id})" class="btn btn-danger" style="padding:5px 10px; font-size:0.8rem;">Hapus</button></td>` : ""}
+            </tr>
+          `).join("");
+
+      const rBody = document.getElementById("rooms-tbody");
+      rBody.innerHTML = rooms.length === 0
+        ? `<tr><td colspan="6" class="empty-box">Belum ada ruang kelas terdaftar. Silakan isi pada form di atas.</td></tr>`
+        : rooms.map((r) => `
+            <tr>
+              <td><strong>${r.id}</strong></td>
+              <td>${r.name}</td>
+              <td>Lantai ${r.floor || 1}</td>
+              <td>${r.capacity} kursi</td>
+              <td>
+                <span class="badge ${r.status === "Kosong" ? "badge-kosong" : "badge-terisi"}">${r.status}</span>
+                ${r.activeSched ? `<span class="badge badge-aktif" style="margin-left:6px;">Kuliah Aktif</span>` : ""}
+              </td>
+              ${isAdmin ? `<td><button onclick="deleteRoom('${r.id}')" class="btn btn-danger" style="padding:5px 10px; font-size:0.8rem;">Hapus</button></td>` : ""}
+            </tr>
+          `).join("");
+    }
+
+    document.getElementById("room-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("r-id").value.trim().toUpperCase();
+      const name = document.getElementById("r-name").value.trim();
+      const floor = parseInt(document.getElementById("r-floor").value, 10);
+      const capacity = parseInt(document.getElementById("r-cap").value, 10);
+
+      const raw = getRawRooms();
+      if (raw.some((r) => r.id.toUpperCase() === id)) {
+        alert("Kode ruang sudah ada.");
+        return;
+      }
+
+      raw.push({ id, name, floor, capacity, occupied: 0 });
+      saveRawRooms(raw);
+      e.target.reset();
+      renderPage();
+    });
+
+    document.getElementById("schedule-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById("sched-alert");
+      const roomId = document.getElementById("s-room").value;
+      if (!roomId) {
+        alertBox.style.display = "block";
+        alertBox.textContent = "Tambahkan ruang kelas terlebih dahulu.";
+        return;
+      }
+
+      const course = document.getElementById("s-course").value.trim();
+      const lecturer = document.getElementById("s-lecturer").value.trim();
+      const students = parseInt(document.getElementById("s-students").value, 10);
+      const day = document.getElementById("s-day").value;
+      const start = document.getElementById("s-start").value;
+      const end = document.getElementById("s-end").value;
+
+      const selectedRoom = getRawRooms().find((r) => r.id === roomId);
+      if (selectedRoom && students > selectedRoom.capacity) {
+        alertBox.style.display = "block";
+        alertBox.textContent = `Jumlah peserta (${students}) melebihi kapasitas ruang ${selectedRoom.id} (${selectedRoom.capacity} kursi).`;
+        return;
+      }
+
+      if (start >= end) {
+        alertBox.style.display = "block";
+        alertBox.textContent = "Jam selesai harus lebih akhir dari jam mulai.";
+        return;
+      }
+
+      const schedules = getSchedules();
+      const conflict = schedules.find(
+        (s) =>
+          s.day === day &&
+          (s.roomId === roomId || s.lecturer.toLowerCase() === lecturer.toLowerCase()) &&
+          start < s.end &&
+          end > s.start
+      );
+
+      if (conflict) {
+        alertBox.style.display = "block";
+        alertBox.textContent = `Jadwal bentrok dengan "${conflict.course}" di ruang ${conflict.roomId} (${conflict.day}, ${conflict.start}–${conflict.end}).`;
+        return;
+      }
+
+      alertBox.style.display = "none";
+      schedules.push({ id: Date.now(), course, lecturer, roomId, students, day, start, end });
+      saveSchedules(schedules);
+      e.target.reset();
+      renderPage();
+    });
+
+    function deleteRoom(id) {
+      saveRawRooms(getRawRooms().filter((r) => r.id !== id));
+      renderPage();
+    }
+
+    function deleteSchedule(id) {
+      saveSchedules(getSchedules().filter((s) => s.id !== id));
+      renderPage();
+    }
+
+    renderPage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Analitik Utilisasi - SmartClass Twin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar-container"></aside>
+
+  <main class="main-content">
+    <div class="hero-header">
+      <div>
+        <h1>Analitik Utilisasi Ruangan</h1>
+        <p>Persentase pemakaian kursi per ruang dan ringkasan distribusi jadwal kuliah</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card-box">
+        <div class="card-head"><h2>Tingkat Keterisian Kursi (%)</h2></div>
+        <div id="bars-box" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-head"><h2>Distribusi Jadwal Per Hari</h2></div>
+        <div id="days-box"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    requireAuth(["Administrator"]);
+    renderSidebar("analitik");
+
+    const rooms = getRooms();
+    const schedules = getSchedules();
+    const barsEl = document.getElementById("bars-box");
+
+    if (rooms.length === 0) {
+      barsEl.innerHTML = `<div class="empty-box">Belum ada data ruang kelas.</div>`;
+    } else {
+      barsEl.innerHTML = rooms.map((r) => {
+        const pct = Math.min(100, Math.round((r.occupied / Math.max(1, r.capacity)) * 100));
+        return `
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.88rem; margin-bottom:6px;">
+              <strong>${r.id} — ${r.name}</strong>
+              <span>${pct}% (${r.occupied}/${r.capacity})</span>
+            </div>
+            <div style="height:12px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+              <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#ec4899,#8b5cf6);"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const daysEl = document.getElementById("days-box");
+    if (schedules.length === 0) {
+      daysEl.innerHTML = `<div class="empty-box">Belum ada jadwal perkuliahan terdaftar.</div>`;
+    } else {
+      const counts = {};
+      schedules.forEach((s) => { counts[s.day] = (counts[s.day] || 0) + 1; });
+      daysEl.innerHTML = Object.entries(counts).map(([day, total]) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:11px 14px; background:#f8fafc; border-radius:12px; margin-bottom:8px;">
+          <strong>${day}</strong>
+          <span class="badge badge-terisi">${total} jadwal</span>
+        </div>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
